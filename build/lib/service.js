@@ -25,6 +25,7 @@ var import_mapping = require("./mapping");
 var import_objects = require("./objects");
 var import_vrm_client = require("./vrm-client");
 const MAX_WAIT_MS = 60 * 6e4;
+const NAMES_MS = 60 * 6e4;
 class VrmService {
   /**
    * @param host - Adapter
@@ -42,6 +43,8 @@ class VrmService {
   lastProblem = "";
   stopped = false;
   lastUpdate = 0;
+  names = /* @__PURE__ */ new Map();
+  namesAt = 0;
   /** Creates the fixed objects and starts polling */
   async start() {
     for (const definition of import_objects.BASE_OBJECTS) {
@@ -98,7 +101,9 @@ class VrmService {
   }
   async update() {
     var _a, _b;
-    const snapshot = (0, import_mapping.mapDiagnostics)(await this.client.getDiagnostics());
+    const records = await this.client.getDiagnostics();
+    await this.updateNames();
+    const snapshot = (0, import_mapping.mapDiagnostics)(records, this.names);
     if (!snapshot.lastUpdate) {
       throw new import_vrm_client.VrmError("response", "VRM has no values for this installation");
     }
@@ -129,6 +134,20 @@ class VrmService {
     await this.set("alarms.active", alarms.length);
     await this.set("alarms.list", JSON.stringify(alarms));
     await this.set("info.connection", true);
+  }
+  /** The values do not depend on the names: a failure is ignored and tried again next time */
+  async updateNames() {
+    if (this.namesAt && this.host.now() - this.namesAt < NAMES_MS) {
+      return;
+    }
+    try {
+      this.names = (0, import_mapping.mapNames)(await this.client.getDevices());
+      this.namesAt = this.host.now();
+    } catch (error) {
+      if (error instanceof import_vrm_client.VrmError && error.kind === "aborted") {
+        throw error;
+      }
+    }
   }
   async updateOnline() {
     if (this.lastUpdate) {

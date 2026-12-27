@@ -19,7 +19,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var mapping_exports = {};
 __export(mapping_exports, {
   activeAlarms: () => activeAlarms,
-  mapDiagnostics: () => mapDiagnostics
+  mapDiagnostics: () => mapDiagnostics,
+  mapNames: () => mapNames
 });
 module.exports = __toCommonJS(mapping_exports);
 const STALE_MS = 24 * 36e5;
@@ -55,7 +56,22 @@ function toLine(record) {
     ts: ts * 1e3
   };
 }
-function mapDiagnostics(records) {
+const deviceKey = (device, instance) => `${device.trim().toLowerCase()}#${instance}`;
+function mapNames(devices) {
+  const names = /* @__PURE__ */ new Map();
+  for (const device of devices) {
+    const d = typeof device === "object" && device !== null ? device : {};
+    const instance = toNumber(d.instance);
+    if (typeof d.name === "string" && instance !== void 0 && typeof d.customName === "string") {
+      const name = d.customName.trim();
+      if (name) {
+        names.set(deviceKey(d.name, instance), name);
+      }
+    }
+  }
+  return names;
+}
+function mapDiagnostics(records, names = /* @__PURE__ */ new Map()) {
   var _a, _b, _c, _d, _e, _f, _g, _h;
   const all = records.map(toLine).filter((l) => l !== void 0);
   const lastUpdate = all.reduce((max, l) => Math.max(max, l.ts), 0);
@@ -115,13 +131,13 @@ function mapDiagnostics(records) {
     values.set("shore.connected", inputVoltage > 100);
   }
   const nameOf = (service, instance) => {
-    var _a2, _b2;
+    var _a2, _b2, _c2;
     const custom = (_a2 = find(service, "/CustomName", instance)) == null ? void 0 : _a2.raw;
     if (typeof custom === "string" && custom.trim()) {
       return custom.trim();
     }
     const device = (_b2 = lines.find((l) => l.service === service && l.instance === instance)) == null ? void 0 : _b2.device;
-    return `${device || service} ${instance}`;
+    return (_c2 = names.get(deviceKey(device != null ? device : "", instance))) != null ? _c2 : `${device || service} ${instance}`;
   };
   const tanks = [];
   for (const i of instances("tank")) {
@@ -176,6 +192,7 @@ function activeAlarms(records) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   activeAlarms,
-  mapDiagnostics
+  mapDiagnostics,
+  mapNames
 });
 //# sourceMappingURL=mapping.js.map

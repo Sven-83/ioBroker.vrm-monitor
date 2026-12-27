@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { activeAlarms, mapDiagnostics } from './mapping';
+import { activeAlarms, mapDiagnostics, mapNames } from './mapping';
 
 const NOW = 1_800_000_000;
 
@@ -99,6 +99,21 @@ describe('mapping', () => {
         expect(temperatures).to.deep.equal([{ id: 'temperatures.24', name: 'Device 24' }]);
         expect(values.get('temperatures.24.temperature')).to.equal(7.3);
         expect(values.get('temperatures.24.humidity')).to.equal(78);
+    });
+
+    it('uses the names of the device list, but not those of another device', () => {
+        const names = mapNames([
+            { name: 'device', instance: 24, customName: ' Inside ' },
+            { name: 'Other', instance: 25, customName: 'wrong' },
+            { name: 'Device', instance: 26, customName: null },
+            null,
+            7,
+        ]);
+        const { temperatures } = mapDiagnostics(
+            [24, 25, 26].map(instance => rec('temperature', '/Temperature', 5, { instance })),
+            names,
+        );
+        expect(temperatures.map(t => t.name)).to.deep.equal(['Inside', 'Device 25', 'Device 26']);
     });
 
     it('ignores devices that stopped sending days ago', () => {

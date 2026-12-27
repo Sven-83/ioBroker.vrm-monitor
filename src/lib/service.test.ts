@@ -39,18 +39,30 @@ const line = (service: string, path: string, rawValue: unknown, instance = 0): u
     rawValue,
 });
 
+interface Data {
+    records: unknown[];
+    names?: unknown[];
+    nameRequests: number;
+    error?: Error;
+}
+
 function setup(): {
     host: Host;
     client: ServiceClient;
     service: VrmService;
-    data: { records: unknown[]; error?: Error };
+    data: Data;
 } {
-    const data: { records: unknown[]; error?: Error } = {
+    const data: Data = {
+        nameRequests: 0,
         records: [line('battery', '/Soc', 80), line('tank', '/Level', 50, 3)],
     };
     const host = new Host();
     const client: ServiceClient = {
         getDiagnostics: () => (data.error ? Promise.reject(data.error) : Promise.resolve(data.records)),
+        getDevices: () => {
+            data.nameRequests++;
+            return data.names ? Promise.resolve(data.names) : Promise.reject(new VrmError('network', 'x'));
+        },
         getAlarmLog: () => Promise.resolve([{ started: 5, isActive: 1, description: 'x', device: 'y' }]),
     };
     return {
@@ -83,6 +95,24 @@ describe('service', () => {
             expect((obj.common as { write?: boolean }).write ?? false).to.equal(false);
         }
         expect(host.waits).to.deep.equal([5 * MIN]);
+    });
+
+    it('takes the names from the device list, once an hour, and lives without them', async () => {
+        const { host, service, data } = setup();
+        await service.start();
+        expect(host.states.get('tanks.3.name')).to.equal('D 3');
+        expect(host.states.get('info.connection')).to.equal(true);
+        data.names = [{ name: 'D', instance: 3, customName: 'Fresh' }];
+        await service.poll();
+        await service.poll();
+        expect(host.states.get('tanks.3.name')).to.equal('Fresh');
+        expect(data.nameRequests).to.equal(2);
+        data.names = undefined;
+        host.time += 61 * MIN;
+        await service.poll();
+        expect(host.states.get('tanks.3.name')).to.equal('Fresh');
+        expect(data.nameRequests).to.equal(3);
+        expect(host.logs).to.deep.equal([]);
     });
 
     it('writes nothing when nothing changed', async () => {

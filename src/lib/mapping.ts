@@ -75,12 +75,35 @@ function toLine(record: unknown): Line | undefined {
     };
 }
 
+const deviceKey = (device: string, instance: number): string => `${device.trim().toLowerCase()}#${instance}`;
+
+/**
+ * Names given by the user, from the "system-overview" endpoint.
+ *
+ * @param devices - Device list of the answer
+ */
+export function mapNames(devices: readonly unknown[]): Map<string, string> {
+    const names = new Map<string, string>();
+    for (const device of devices) {
+        const d = (typeof device === 'object' && device !== null ? device : {}) as Record<string, unknown>;
+        const instance = toNumber(d.instance);
+        if (typeof d.name === 'string' && instance !== undefined && typeof d.customName === 'string') {
+            const name = d.customName.trim();
+            if (name) {
+                names.set(deviceKey(d.name, instance), name);
+            }
+        }
+    }
+    return names;
+}
+
 /**
  * Reads all values the adapter shows.
  *
  * @param records - "records" of the answer
+ * @param names - Names from mapNames
  */
-export function mapDiagnostics(records: readonly unknown[]): Snapshot {
+export function mapDiagnostics(records: readonly unknown[], names: ReadonlyMap<string, string> = new Map()): Snapshot {
     const all = records.map(toLine).filter((l): l is Line => l !== undefined);
     const lastUpdate = all.reduce((max, l) => Math.max(max, l.ts), 0);
     const lines = all.filter(l => l.ts >= lastUpdate - STALE_MS);
@@ -157,7 +180,7 @@ export function mapDiagnostics(records: readonly unknown[]): Snapshot {
             return custom.trim();
         }
         const device = lines.find(l => l.service === service && l.instance === instance)?.device;
-        return `${device || service} ${instance}`;
+        return names.get(deviceKey(device ?? '', instance)) ?? `${device || service} ${instance}`;
     };
 
     const tanks: Sensor[] = [];

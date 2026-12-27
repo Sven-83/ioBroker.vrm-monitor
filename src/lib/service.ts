@@ -2,11 +2,13 @@
  * Polls VRM and writes the states. Knows nothing about ioBroker itself, so it can be tested.
  */
 import type { VrmConfig } from './config';
-import { activeAlarms, mapDiagnostics, type Snapshot } from './mapping';
+import { activeAlarms, mapDiagnostics, mapNames, type Snapshot } from './mapping';
 import { BASE_OBJECTS, objectsFor, type ObjectDefinition } from './objects';
 import { VrmError } from './vrm-client';
 
 const MAX_WAIT_MS = 60 * 60_000;
+/** Names change rarely */
+const NAMES_MS = 60 * 60_000;
 
 /** What the service needs from the adapter */
 export interface ServiceHost {
@@ -32,6 +34,8 @@ export interface ServiceHost {
 export interface ServiceClient {
     /** Current values */
     getDiagnostics(): Promise<unknown[]>;
+    /** Device list with names */
+    getDevices(): Promise<unknown[]>;
     /** Alarm log */
     getAlarmLog(): Promise<unknown[]>;
 }
@@ -44,6 +48,8 @@ export class VrmService {
     private lastProblem = '';
     private stopped = false;
     private lastUpdate = 0;
+    private names: ReadonlyMap<string, string> = new Map();
+    private namesAt = 0;
 
     /**
      * @param host - Adapter
@@ -120,7 +126,9 @@ export class VrmService {
     }
 
     private async update(): Promise<void> {
-        const snapshot = mapDiagnostics(await this.client.getDiagnostics());
+        const records = await this.client.getDiagnostics();
+        await this.updateNames();
+        const snapshot = mapDiagnostics(records, this.names);
         if (!snapshot.lastUpdate) {
             throw new VrmError('response', 'VRM has no values for this installation');
         }
@@ -154,6 +162,21 @@ export class VrmService {
         await this.set('alarms.active', alarms.length);
         await this.set('alarms.list', JSON.stringify(alarms));
         await this.set('info.connection', true);
+    }
+
+    /** The values do not depend on the names: a failure is ignored and tried again next time */
+    private async updateNames(): Promise<void> {
+        if (this.namesAt && this.host.now() - this.namesAt < NAMES_MS) {
+            return;
+        }
+        try {
+            this.names = mapNames(await this.client.getDevices());
+            this.namesAt = this.host.now();
+        } catch (error) {
+            if (error instanceof VrmError && error.kind === 'aborted') {
+                throw error;
+            }
+        }
     }
 
     private async updateOnline(): Promise<void> {

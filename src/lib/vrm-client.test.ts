@@ -41,6 +41,13 @@ describe('vrm-client', () => {
         expect((calls[0].init.headers as Record<string, string>)['x-authorization']).to.equal(`Token ${TOKEN}`);
     });
 
+    it('reads the device list', async () => {
+        const ok = { success: true, records: { devices: [{ name: 'x' }] } };
+        expect(await new VrmClient(TOKEN, '1', answer(200, ok)).getDevices()).to.have.length(1);
+        const bad = new VrmClient(TOKEN, '1', answer(200, { success: true, records: [] }));
+        expect((await failure(bad.getDevices())).kind).to.equal('response');
+    });
+
     it('reads further pages', async () => {
         let page = 0;
         const client = new VrmClient(TOKEN, '1', () => {

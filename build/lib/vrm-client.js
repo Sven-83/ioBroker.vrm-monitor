@@ -83,6 +83,14 @@ class VrmClient {
     }
     return all;
   }
+  /** Device list, has the names given by the user */
+  async getDevices() {
+    const body = await this.get("system-overview");
+    if (body.success !== true || !isObject(body.records) || !Array.isArray(body.records.devices)) {
+      throw new VrmError("response", "VRM answered without a device list");
+    }
+    return body.records.devices;
+  }
   /** Newest entries of the alarm log, active ones come first */
   async getAlarmLog() {
     const body = await this.get("alarm-log?page=1&count=50");
