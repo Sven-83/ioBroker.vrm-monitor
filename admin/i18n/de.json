@@ -12,5 +12,7 @@
     "notifyLow": "Akku bei 20 %",
     "notifyCritical": "Akku bei 10 %",
     "notifyContact": "2 Stunden kein Kontakt und Akku unter 30 %",
-    "notifyTest": "Testnachricht senden"
+    "notifyTest": "Testnachricht senden",
+    "controlEnabled": "Schalten des Wechselrichters/Ladegeräts erlauben",
+    "controlEnabled_help": "Ein, nur Ladegerät, nur Wechselrichter, aus. Der Token braucht in VRM die volle Kontrolle über die Anlage."
 }

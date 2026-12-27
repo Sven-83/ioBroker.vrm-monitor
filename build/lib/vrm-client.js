@@ -91,6 +91,21 @@ class VrmClient {
     }
     return body.records.devices;
   }
+  /** User name and portal id for the MQTT broker; the e-mail address is only kept in memory */
+  async getAccess() {
+    const me = await this.request("users/me");
+    const user = isObject(me.user) ? me.user : {};
+    const idUser = String(user.id);
+    if (typeof user.email !== "string" || !user.email || !/^\d+$/.test(idUser)) {
+      throw new VrmError("response", "VRM answered without the user");
+    }
+    const body = await this.request(`users/${idUser}/installations?idSite=${this.idSite}`);
+    const site = (Array.isArray(body.records) ? body.records : []).filter(isObject).find((s) => String(s.idSite) === this.idSite);
+    if (typeof (site == null ? void 0 : site.identifier) !== "string" || !/^[0-9a-z]{6,32}$/i.test(site.identifier)) {
+      throw new VrmError("response", "VRM answered without the portal id of the installation");
+    }
+    return { user: user.email, portalId: site.identifier };
+  }
   /** Newest entries of the alarm log, active ones come first */
   async getAlarmLog() {
     const body = await this.get("alarm-log?page=1&count=50");
@@ -105,13 +120,16 @@ class VrmClient {
     }
     return body.records;
   }
-  async get(path) {
+  get(path) {
+    return this.request(`installations/${this.idSite}/${path}`);
+  }
+  async request(path) {
     const signal = AbortSignal.any([this.abort.signal, AbortSignal.timeout(TIMEOUT_MS)]);
     let status;
     let text;
     let retryAfter;
     try {
-      const response = await this.fetchFn(`${BASE_URL}/installations/${this.idSite}/${path}`, {
+      const response = await this.fetchFn(`${BASE_URL}/${path}`, {
         method: "GET",
         headers: { "x-authorization": `Token ${this.token}`, accept: "application/json" },
         // never carry the token to another address

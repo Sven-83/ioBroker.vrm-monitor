@@ -12,5 +12,7 @@
     "notifyLow": "Battery at 20 %",
     "notifyCritical": "Battery at 10 %",
     "notifyContact": "No contact for 2 hours and battery below 30 %",
-    "notifyTest": "Send a test message"
+    "notifyTest": "Send a test message",
+    "controlEnabled": "Allow switching the inverter/charger",
+    "controlEnabled_help": "Off, charger only, inverter only, on. The token needs full control of the installation in VRM."
 }

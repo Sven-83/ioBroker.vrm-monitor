@@ -96,6 +96,25 @@ export class VrmClient {
         return body.records.devices as unknown[];
     }
 
+    /** User name and portal id for the MQTT broker; the e-mail address is only kept in memory */
+    public async getAccess(): Promise<{ user: string; portalId: string }> {
+        const me = await this.request('users/me');
+        const user = isObject(me.user) ? me.user : {};
+        const idUser = String(user.id);
+        if (typeof user.email !== 'string' || !user.email || !/^\d+$/.test(idUser)) {
+            throw new VrmError('response', 'VRM answered without the user');
+        }
+        const body = await this.request(`users/${idUser}/installations?idSite=${this.idSite}`);
+        const site = (Array.isArray(body.records) ? (body.records as unknown[]) : [])
+            .filter(isObject)
+            .find(s => String(s.idSite) === this.idSite);
+        // ends up in the address of the broker and in topics
+        if (typeof site?.identifier !== 'string' || !/^[0-9a-z]{6,32}$/i.test(site.identifier)) {
+            throw new VrmError('response', 'VRM answered without the portal id of the installation');
+        }
+        return { user: user.email, portalId: site.identifier };
+    }
+
     /** Newest entries of the alarm log, active ones come first */
     public async getAlarmLog(): Promise<unknown[]> {
         const body = await this.get('alarm-log?page=1&count=50');
@@ -111,13 +130,17 @@ export class VrmClient {
         return body.records as unknown[];
     }
 
-    private async get(path: string): Promise<Record<string, unknown>> {
+    private get(path: string): Promise<Record<string, unknown>> {
+        return this.request(`installations/${this.idSite}/${path}`);
+    }
+
+    private async request(path: string): Promise<Record<string, unknown>> {
         const signal = AbortSignal.any([this.abort.signal, AbortSignal.timeout(TIMEOUT_MS)]);
         let status: number;
         let text: string;
         let retryAfter: string | null;
         try {
-            const response = await this.fetchFn(`${BASE_URL}/installations/${this.idSite}/${path}`, {
+            const response = await this.fetchFn(`${BASE_URL}/${path}`, {
                 method: 'GET',
                 headers: { 'x-authorization': `Token ${this.token}`, accept: 'application/json' },
                 // never carry the token to another address

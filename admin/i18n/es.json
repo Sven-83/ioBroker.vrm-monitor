@@ -12,5 +12,7 @@
     "notifyLow": "Batería al 20 %",
     "notifyCritical": "Batería al 10 %",
     "notifyContact": "Sin contacto durante 2 horas y batería por debajo del 30 %",
-    "notifyTest": "Enviar mensaje de prueba"
+    "notifyTest": "Enviar mensaje de prueba",
+    "controlEnabled": "Permitir conmutar el inversor/cargador",
+    "controlEnabled_help": "Encendido, solo cargador, solo inversor, apagado. El token necesita control total de la instalación en VRM."
 }

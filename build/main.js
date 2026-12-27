@@ -22,18 +22,38 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
+var import_mqtt = require("mqtt");
+var import_node_crypto = require("node:crypto");
 var import_config = require("./lib/config");
 var import_notifier = require("./lib/notifier");
 var import_service = require("./lib/service");
+var import_switcher = require("./lib/switcher");
 var import_vrm_client = require("./lib/vrm-client");
 const NOTIFY_TIMEOUT_MS = 15e3;
 const NOTIFY_STATE = "info.notifications";
+const MODE_STATE = "inverter.mode";
+const PROBLEM_TEXT = {
+  invalid: "only 1 (charger only), 2 (inverter only), 3 (on) and 4 (off) are possible",
+  busy: "the previous command is still running",
+  offline: "the installation is offline",
+  login: "VRM refused the login or the token may not control the installation",
+  network: "VRM is not reachable",
+  noDevice: "the installation does not answer or has no inverter/charger",
+  ambiguous: "there is more than one inverter/charger",
+  locked: "the device does not allow changing the position",
+  timeout: "no confirmation from the device, its position is unknown",
+  aborted: "the adapter was stopped"
+};
 class VrmMonitor extends utils.Adapter {
   client;
   service;
+  abort = new AbortController();
+  switching = false;
+  token = "";
   constructor(options = {}) {
     super({ ...options, name: "vrm-monitor" });
     this.on("ready", this.onReady.bind(this));
+    this.on("stateChange", this.onStateChange.bind(this));
     this.on("message", this.onMessage.bind(this));
     this.on("unload", this.onUnload.bind(this));
   }
@@ -49,6 +69,12 @@ class VrmMonitor extends utils.Adapter {
     this.service = new import_service.VrmService(
       {
         ensureObject: async ({ id, obj }) => {
+          if (id === MODE_STATE) {
+            const write = this.config.controlEnabled === true;
+            const common = { ...obj.common, write, role: write ? "level.mode" : "value" };
+            await this.extendObject(id, { ...obj, common });
+            return;
+          }
           await this.extendObject(id, obj);
         },
         write: async (id, value) => {
@@ -79,6 +105,76 @@ class VrmMonitor extends utils.Adapter {
     );
     this.log.info(`Reading the installation every ${config.intervalMs / 6e4} minutes`);
     await this.service.start();
+    const allowed = this.config.controlEnabled === true;
+    await this.setState("control.enabled", allowed, true);
+    if (allowed) {
+      this.token = config.token;
+      await this.subscribeStatesAsync(MODE_STATE);
+    }
+  }
+  onStateChange(id, state) {
+    if (state && !state.ack && id === `${this.namespace}.${MODE_STATE}`) {
+      void this.switchTo(state.val);
+    }
+  }
+  /**
+   * Command for the switch position; the state gets ack only with the position the device confirmed.
+   *
+   * @param value - Wanted position
+   */
+  async switchTo(value) {
+    const { client, service } = this;
+    if (!client || !service || this.config.controlEnabled !== true) {
+      return;
+    }
+    const own = !this.switching;
+    let problem = "";
+    try {
+      if (!own) {
+        throw new import_switcher.SwitchError("busy");
+      }
+      this.switching = true;
+      if (!service.isOnline) {
+        throw new import_switcher.SwitchError("offline");
+      }
+      const mode = typeof value === "number" ? value : NaN;
+      const access = { ...await client.getAccess(), token: this.token };
+      const result = await (0, import_switcher.setMode)(
+        mode,
+        access,
+        (url, login) => (0, import_mqtt.connect)(url, {
+          ...login,
+          clientId: `iobroker_${(0, import_node_crypto.randomBytes)(6).toString("hex")}`,
+          protocolVersion: 4,
+          clean: true,
+          // one command, one connection: never send it again later
+          reconnectPeriod: 0,
+          connectTimeout: 15e3
+        }),
+        this.abort.signal
+      );
+      await service.confirmMode(mode);
+      this.log.info(`Switch position ${mode}: ${result === "switched" ? "confirmed" : "was already set"}`);
+    } catch (error) {
+      problem = error instanceof import_switcher.SwitchError ? error.problem : error instanceof import_vrm_client.VrmError && error.kind === "auth" ? "login" : error instanceof import_vrm_client.VrmError && error.kind === "aborted" ? "aborted" : "network";
+    } finally {
+      if (own) {
+        this.switching = false;
+      }
+    }
+    if (problem === "aborted") {
+      return;
+    }
+    if (problem) {
+      this.log.warn(`Switch position not changed: ${PROBLEM_TEXT[problem]}`);
+    }
+    try {
+      await this.setState("control.error", problem, true);
+      if (problem) {
+        await service.restoreMode();
+      }
+    } catch {
+    }
   }
   async isGerman() {
     var _a, _b;
@@ -176,6 +272,7 @@ class VrmMonitor extends utils.Adapter {
   onUnload(callback) {
     var _a, _b;
     try {
+      this.abort.abort();
       (_a = this.service) == null ? void 0 : _a.stop();
       (_b = this.client) == null ? void 0 : _b.stop();
     } finally {

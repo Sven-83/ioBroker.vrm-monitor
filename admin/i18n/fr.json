@@ -12,5 +12,7 @@
     "notifyLow": "Batterie à 20 %",
     "notifyCritical": "Batterie à 10 %",
     "notifyContact": "Aucun contact depuis 2 heures et batterie sous 30 %",
-    "notifyTest": "Envoyer un message de test"
+    "notifyTest": "Envoyer un message de test",
+    "controlEnabled": "Autoriser la commutation du convertisseur/chargeur",
+    "controlEnabled_help": "Marche, chargeur seul, convertisseur seul, arrêt. Le jeton doit avoir le contrôle total de l’installation dans VRM."
 }

@@ -26,6 +26,7 @@ var import_objects = require("./objects");
 var import_vrm_client = require("./vrm-client");
 const MAX_WAIT_MS = 60 * 6e4;
 const NAMES_MS = 60 * 6e4;
+const MODE_MARGIN_MS = 6e4;
 class VrmService {
   /**
    * @param host - Adapter
@@ -45,6 +46,8 @@ class VrmService {
   lastUpdate = 0;
   names = /* @__PURE__ */ new Map();
   namesAt = 0;
+  switched;
+  online = false;
   /** Creates the fixed objects and starts polling */
   async start() {
     for (const definition of import_objects.BASE_OBJECTS) {
@@ -54,6 +57,26 @@ class VrmService {
       this.written.set(id, void 0);
     }
     await this.poll();
+  }
+  /** The installation sends data */
+  get isOnline() {
+    return this.online;
+  }
+  /**
+   * Position confirmed by the device; VRM itself follows only minutes later.
+   *
+   * @param mode - Position
+   */
+  async confirmMode(mode) {
+    this.switched = { mode, at: this.host.now() };
+    await this.set("inverter.mode", mode);
+  }
+  /** Writes the known position again after a command that failed */
+  async restoreMode() {
+    const known = this.written.get("inverter.mode");
+    if (known !== void 0 && !this.stopped) {
+      await this.host.write("inverter.mode", known);
+    }
   }
   /** Ends polling */
   stop() {
@@ -108,6 +131,13 @@ class VrmService {
       throw new import_vrm_client.VrmError("response", "VRM has no values for this installation");
     }
     this.lastUpdate = snapshot.lastUpdate;
+    if (this.switched) {
+      if (snapshot.modeAt > this.switched.at + MODE_MARGIN_MS) {
+        this.switched = void 0;
+      } else {
+        snapshot.values.set("inverter.mode", this.switched.mode);
+      }
+    }
     const names = new Map([...snapshot.tanks, ...snapshot.temperatures].map((s) => [s.id, s.name]));
     for (const [id, value] of snapshot.values) {
       for (const definition of (0, import_objects.objectsFor)(id, names.get(id.split(".").slice(0, 2).join(".")))) {
@@ -151,7 +181,8 @@ class VrmService {
   }
   async updateOnline() {
     if (this.lastUpdate) {
-      await this.set("online", this.host.now() - this.lastUpdate <= this.config.offlineAfterMs);
+      this.online = this.host.now() - this.lastUpdate <= this.config.offlineAfterMs;
+      await this.set("online", this.online);
     }
   }
   async ensure(definition) {

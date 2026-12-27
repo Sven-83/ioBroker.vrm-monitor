@@ -31,17 +31,17 @@
             "zh-cn": "VRM Monitor"
         },
         "desc": {
-            "en": "Reads battery, solar, tanks and temperatures of a Victron installation from the VRM portal (read only)",
-            "de": "Liest Batterie, Solar, Tanks und Temperaturen einer Victron-Anlage aus dem VRM-Portal (nur lesend)",
-            "ru": "Считывает данные батареи, солнечных панелей, баков и температур установки Victron с портала VRM (только чтение)",
-            "pt": "Lê bateria, energia solar, tanques e temperaturas de uma instalação Victron no portal VRM (somente leitura)",
-            "nl": "Leest accu, zonne-energie, tanks en temperaturen van een Victron-installatie uit het VRM-portaal (alleen lezen)",
-            "fr": "Lit la batterie, le solaire, les réservoirs et les températures d’une installation Victron depuis le portail VRM (lecture seule)",
-            "it": "Legge batteria, solare, serbatoi e temperature di un impianto Victron dal portale VRM (sola lettura)",
-            "es": "Lee batería, energía solar, depósitos y temperaturas de una instalación Victron desde el portal VRM (solo lectura)",
-            "pl": "Odczytuje akumulator, energię słoneczną, zbiorniki i temperatury instalacji Victron z portalu VRM (tylko odczyt)",
-            "uk": "Зчитує дані батареї, сонячних панелей, баків і температур установки Victron з порталу VRM (лише читання)",
-            "zh-cn": "从 VRM 门户读取 Victron 系统的电池、太阳能、水箱和温度数据（只读）"
+            "en": "Reads battery, solar, tanks and temperatures of a Victron installation from the VRM portal",
+            "de": "Liest Batterie, Solar, Tanks und Temperaturen einer Victron-Anlage aus dem VRM-Portal",
+            "ru": "Считывает данные батареи, солнечных панелей, баков и температур установки Victron с портала VRM",
+            "pt": "Lê bateria, energia solar, tanques e temperaturas de uma instalação Victron no portal VRM",
+            "nl": "Leest accu, zonne-energie, tanks en temperaturen van een Victron-installatie uit het VRM-portaal",
+            "fr": "Lit la batterie, le solaire, les réservoirs et les températures d’une installation Victron depuis le portail VRM",
+            "it": "Legge batteria, solare, serbatoi e temperature di un impianto Victron dal portale VRM",
+            "es": "Lee batería, energía solar, depósitos y temperaturas de una instalación Victron desde el portal VRM",
+            "pl": "Odczytuje akumulator, energię słoneczną, zbiorniki i temperatury instalacji Victron z portalu VRM",
+            "uk": "Зчитує дані батареї, сонячних панелей, баків і температур установки Victron з порталу VRM",
+            "zh-cn": "从 VRM 门户读取 Victron 系统的电池、太阳能、水箱和温度数据"
         },
         "authors": [
             "Sven-83 <276080681+Sven-83@users.noreply.github.com>"
@@ -89,6 +89,7 @@
         "token": "",
         "interval": 5,
         "offlineAfter": 45,
+        "controlEnabled": false,
         "notifyEnabled": false,
         "notifyInstance": "telegram.0",
         "notifyUsers": "",

@@ -12,5 +12,7 @@
     "notifyLow": "电池电量 20 %",
     "notifyCritical": "电池电量 10 %",
     "notifyContact": "2 小时无联系且电量低于 30 %",
-    "notifyTest": "发送测试消息"
+    "notifyTest": "发送测试消息",
+    "controlEnabled": "允许切换逆变器/充电器",
+    "controlEnabled_help": "开启、仅充电、仅逆变、关闭。令牌需要在 VRM 中对该系统拥有完全控制权限。"
 }

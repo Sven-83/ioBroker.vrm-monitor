@@ -9,6 +9,8 @@ import { VrmError } from './vrm-client';
 const MAX_WAIT_MS = 60 * 60_000;
 /** Names change rarely */
 const NAMES_MS = 60 * 60_000;
+/** VRM stores values every few minutes: positions not clearly newer than the last switching are old */
+const MODE_MARGIN_MS = 60_000;
 
 /** What the service needs from the adapter */
 export interface ServiceHost {
@@ -50,6 +52,8 @@ export class VrmService {
     private lastUpdate = 0;
     private names: ReadonlyMap<string, string> = new Map();
     private namesAt = 0;
+    private switched: { mode: number; at: number } | undefined;
+    private online = false;
 
     /**
      * @param host - Adapter
@@ -72,6 +76,29 @@ export class VrmService {
             this.written.set(id, undefined as unknown as ioBroker.StateValue);
         }
         await this.poll();
+    }
+
+    /** The installation sends data */
+    public get isOnline(): boolean {
+        return this.online;
+    }
+
+    /**
+     * Position confirmed by the device; VRM itself follows only minutes later.
+     *
+     * @param mode - Position
+     */
+    public async confirmMode(mode: number): Promise<void> {
+        this.switched = { mode, at: this.host.now() };
+        await this.set('inverter.mode', mode);
+    }
+
+    /** Writes the known position again after a command that failed */
+    public async restoreMode(): Promise<void> {
+        const known = this.written.get('inverter.mode');
+        if (known !== undefined && !this.stopped) {
+            await this.host.write('inverter.mode', known);
+        }
     }
 
     /** Ends polling */
@@ -133,6 +160,13 @@ export class VrmService {
             throw new VrmError('response', 'VRM has no values for this installation');
         }
         this.lastUpdate = snapshot.lastUpdate;
+        if (this.switched) {
+            if (snapshot.modeAt > this.switched.at + MODE_MARGIN_MS) {
+                this.switched = undefined;
+            } else {
+                snapshot.values.set('inverter.mode', this.switched.mode);
+            }
+        }
         const names = new Map([...snapshot.tanks, ...snapshot.temperatures].map(s => [s.id, s.name]));
         for (const [id, value] of snapshot.values) {
             for (const definition of objectsFor(id, names.get(id.split('.').slice(0, 2).join('.')))) {
@@ -181,7 +215,8 @@ export class VrmService {
 
     private async updateOnline(): Promise<void> {
         if (this.lastUpdate) {
-            await this.set('online', this.host.now() - this.lastUpdate <= this.config.offlineAfterMs);
+            this.online = this.host.now() - this.lastUpdate <= this.config.offlineAfterMs;
+            await this.set('online', this.online);
         }
     }
 

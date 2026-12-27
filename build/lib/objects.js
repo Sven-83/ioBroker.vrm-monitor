@@ -79,6 +79,17 @@ const BASE_OBJECTS = [
   state("online", { en: "Installation sends data", de: "Anlage sendet Daten" }, "indicator.reachable", "boolean"),
   state("lastUpdate", { en: "Time of the newest value", de: "Zeitpunkt des neuesten Werts" }, "date", "number"),
   state("sensors", { en: "Tanks and temperature sensors", de: "Tanks und Temperaturf\xFChler" }, "json", "string"),
+  channel("control", { en: "Switching", de: "Schalten" }),
+  state("control.enabled", { en: "Switching is allowed", de: "Schalten ist erlaubt" }, "indicator", "boolean"),
+  state(
+    "control.error",
+    {
+      en: "Why the last command failed (empty = done)",
+      de: "Warum der letzte Befehl scheiterte (leer = ausgef\xFChrt)"
+    },
+    "text",
+    "string"
+  ),
   channel("alarms", { en: "Alarms", de: "Alarme" }),
   state("alarms.active", { en: "Active alarms", de: "Aktive Alarme" }, "value", "number"),
   state("alarms.list", { en: "Active alarms (list)", de: "Aktive Alarme (Liste)" }, "json", "string")

@@ -10,6 +10,8 @@ declare global {
             interval: number;
             /** Offline when the newest value is older than this (minutes) */
             offlineAfter: number;
+            /** Switching the inverter/charger is allowed */
+            controlEnabled: boolean;
             /** Messages on/off */
             notifyEnabled: boolean;
             /** Messenger instance, e.g. telegram.0 */

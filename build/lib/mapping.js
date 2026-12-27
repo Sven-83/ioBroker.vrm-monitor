@@ -72,7 +72,7 @@ function mapNames(devices) {
   return names;
 }
 function mapDiagnostics(records, names = /* @__PURE__ */ new Map()) {
-  var _a, _b, _c, _d, _e, _f, _g, _h;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const all = records.map(toLine).filter((l) => l !== void 0);
   const lastUpdate = all.reduce((max, l) => Math.max(max, l.ts), 0);
   const lines = all.filter((l) => l.ts >= lastUpdate - STALE_MS);
@@ -168,7 +168,7 @@ function mapDiagnostics(records, names = /* @__PURE__ */ new Map()) {
     put(`${id}.temperature`, value, 1);
     put(`${id}.humidity`, read("temperature", "/Humidity", i), 0);
   }
-  return { lastUpdate, values, tanks, temperatures };
+  return { lastUpdate, values, modeAt: (_j = (_i = find("vebus", "/Mode")) == null ? void 0 : _i.ts) != null ? _j : 0, tanks, temperatures };
 }
 function activeAlarms(records) {
   const list = [];

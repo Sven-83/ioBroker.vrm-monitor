@@ -12,5 +12,7 @@
     "notifyLow": "Akumulator 20 %",
     "notifyCritical": "Akumulator 10 %",
     "notifyContact": "Brak kontaktu od 2 godzin i akumulator poniżej 30 %",
-    "notifyTest": "Wyślij wiadomość testową"
+    "notifyTest": "Wyślij wiadomość testową",
+    "controlEnabled": "Zezwól na przełączanie falownika/ładowarki",
+    "controlEnabled_help": "Włączony, tylko ładowarka, tylko falownik, wyłączony. Token wymaga pełnej kontroli nad instalacją w VRM."
 }

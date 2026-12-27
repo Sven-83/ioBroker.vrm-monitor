@@ -28,6 +28,8 @@ export interface Snapshot {
     lastUpdate: number;
     /** State id -> value */
     values: Map<string, number | string | boolean>;
+    /** Time of the switch position (ms), 0 = no value */
+    modeAt: number;
     /** Tanks with a level */
     tanks: Sensor[];
     /** Temperature sensors with a value */
@@ -214,7 +216,7 @@ export function mapDiagnostics(records: readonly unknown[], names: ReadonlyMap<s
         put(`${id}.humidity`, read('temperature', '/Humidity', i), 0);
     }
 
-    return { lastUpdate, values, tanks, temperatures };
+    return { lastUpdate, values, modeAt: find('vebus', '/Mode')?.ts ?? 0, tanks, temperatures };
 }
 
 /** Alarm that has not been cleared */

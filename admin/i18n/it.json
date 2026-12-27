@@ -12,5 +12,7 @@
     "notifyLow": "Batteria al 20 %",
     "notifyCritical": "Batteria al 10 %",
     "notifyContact": "Nessun contatto da 2 ore e batteria sotto il 30 %",
-    "notifyTest": "Invia messaggio di prova"
+    "notifyTest": "Invia messaggio di prova",
+    "controlEnabled": "Consenti la commutazione dell’inverter/caricabatterie",
+    "controlEnabled_help": "Acceso, solo caricabatterie, solo inverter, spento. Il token richiede il controllo completo dell’impianto in VRM."
 }

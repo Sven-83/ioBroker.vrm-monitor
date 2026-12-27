@@ -115,6 +115,28 @@ describe('service', () => {
         expect(host.logs).to.deep.equal([]);
     });
 
+    it('keeps a confirmed position until VRM has a newer one', async () => {
+        const { host, service, data } = setup();
+        const mode = (value: number, ts: number): unknown => ({
+            ...(line('vebus', '/Mode', value, 276) as object),
+            timestamp: ts,
+        });
+        data.records = [mode(3, T0 - 300)];
+        await service.start();
+        expect(service.isOnline).to.equal(true);
+        await service.confirmMode(4);
+        expect(host.states.get('inverter.mode')).to.equal(4);
+        await service.poll();
+        expect(host.states.get('inverter.mode')).to.equal(4);
+        // somebody switched it on at the device
+        data.records = [mode(3, T0 + 600)];
+        await service.poll();
+        expect(host.states.get('inverter.mode')).to.equal(3);
+        host.time += 120 * MIN;
+        await service.poll();
+        expect(service.isOnline).to.equal(false);
+    });
+
     it('writes nothing when nothing changed', async () => {
         const { host, service } = setup();
         await service.start();

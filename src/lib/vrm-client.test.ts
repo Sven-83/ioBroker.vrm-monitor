@@ -48,6 +48,31 @@ describe('vrm-client', () => {
         expect((await failure(bad.getDevices())).kind).to.equal('response');
     });
 
+    it('reads user and portal id for switching', async () => {
+        const urls: string[] = [];
+        const make = (user: unknown, records: unknown): VrmClient =>
+            new VrmClient(TOKEN, '7', url => {
+                urls.push(url.split('/v2/')[1]);
+                const body = url.endsWith('/me') ? { success: true, user } : { success: true, records };
+                return Promise.resolve(new Response(JSON.stringify(body)));
+            });
+        const user = { id: 3, email: 'user@example.com' };
+        const sites = [
+            { idSite: 8, identifier: 'ffffffffffff' },
+            { idSite: 7, identifier: 'c0619ab00000' },
+        ];
+        expect(await make(user, sites).getAccess()).to.deep.equal({ user: user.email, portalId: 'c0619ab00000' });
+        expect(urls).to.deep.equal(['users/me', 'users/3/installations?idSite=7']);
+        for (const [u, s] of [
+            [{ id: '3/x', email: 'a' }, sites],
+            [{ id: 3 }, sites],
+            [user, [sites[0]]],
+            [user, [{ idSite: 7, identifier: 'evil.example/#' }]],
+        ]) {
+            expect((await failure(make(u, s).getAccess())).kind).to.equal('response');
+        }
+    });
+
     it('reads further pages', async () => {
         let page = 0;
         const client = new VrmClient(TOKEN, '1', () => {

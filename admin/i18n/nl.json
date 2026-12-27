@@ -12,5 +12,7 @@
     "notifyLow": "Accu op 20 %",
     "notifyCritical": "Accu op 10 %",
     "notifyContact": "2 uur geen contact en accu onder 30 %",
-    "notifyTest": "Testbericht verzenden"
+    "notifyTest": "Testbericht verzenden",
+    "controlEnabled": "Schakelen van de omvormer/lader toestaan",
+    "controlEnabled_help": "Aan, alleen lader, alleen omvormer, uit. Het token heeft in VRM volledige controle over de installatie nodig."
 }
