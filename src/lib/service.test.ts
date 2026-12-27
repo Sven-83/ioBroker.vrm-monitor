@@ -137,6 +137,15 @@ describe('service', () => {
         expect(service.isOnline).to.equal(false);
     });
 
+    it('confirms a command for the position that is already set', async () => {
+        const { host, service } = setup();
+        await service.start();
+        await service.confirmMode(3);
+        const before = host.writes;
+        await service.confirmMode(3);
+        expect(host.writes).to.equal(before + 1);
+    });
+
     it('writes nothing when nothing changed', async () => {
         const { host, service } = setup();
         await service.start();

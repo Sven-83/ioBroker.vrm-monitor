@@ -69,6 +69,7 @@ class VrmService {
    */
   async confirmMode(mode) {
     this.switched = { mode, at: this.host.now() };
+    this.written.delete("inverter.mode");
     await this.set("inverter.mode", mode);
   }
   /** Writes the known position again after a command that failed */

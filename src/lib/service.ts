@@ -90,6 +90,8 @@ export class VrmService {
      */
     public async confirmMode(mode: number): Promise<void> {
         this.switched = { mode, at: this.host.now() };
+        // always write: a command for the position that is already set needs its confirmation too
+        this.written.delete('inverter.mode');
         await this.set('inverter.mode', mode);
     }
 

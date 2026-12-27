@@ -1,5 +1,5 @@
 {
-    "info": "L’adattatore legge soltanto. Crea il token di accesso in VRM in Preferenze, Integrazioni, Token di accesso.",
+    "info": "Crea il token di accesso in VRM in Preferenze, Integrazioni, Token di accesso.",
     "idSite": "ID impianto",
     "idSite_help": "Numero nell’indirizzo della pagina VRM",
     "token": "Token di accesso",

@@ -1,5 +1,5 @@
 {
-    "info": "The adapter only reads. Create the access token in VRM under Preferences, Integrations, Access tokens.",
+    "info": "Create the access token in VRM under Preferences, Integrations, Access tokens.",
     "idSite": "Installation id",
     "idSite_help": "Number in the address of the VRM page",
     "token": "Access token",

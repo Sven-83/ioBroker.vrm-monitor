@@ -1,5 +1,5 @@
 {
-    "info": "L’adaptateur ne fait que lire. Créez le jeton d’accès dans VRM sous Préférences, Intégrations, Jetons d’accès.",
+    "info": "Créez le jeton d’accès dans VRM sous Préférences, Intégrations, Jetons d’accès.",
     "idSite": "ID de l’installation",
     "idSite_help": "Nombre dans l’adresse de la page VRM",
     "token": "Jeton d’accès",

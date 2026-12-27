@@ -1,5 +1,5 @@
 {
-    "info": "Adapter tylko odczytuje. Utwórz token dostępu w VRM w Preferencje, Integracje, Tokeny dostępu.",
+    "info": "Utwórz token dostępu w VRM w Preferencje, Integracje, Tokeny dostępu.",
     "idSite": "ID instalacji",
     "idSite_help": "Liczba w adresie strony VRM",
     "token": "Token dostępu",

@@ -1,5 +1,5 @@
 {
-    "info": "De adapter leest alleen. Maak het toegangstoken in VRM aan onder Voorkeuren, Integraties, Toegangstokens.",
+    "info": "Maak het toegangstoken in VRM aan onder Voorkeuren, Integraties, Toegangstokens.",
     "idSite": "Installatie-ID",
     "idSite_help": "Getal in het adres van de VRM-pagina",
     "token": "Toegangstoken",

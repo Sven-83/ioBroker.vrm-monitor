@@ -1,5 +1,5 @@
 {
-    "info": "O adaptador apenas lê. Crie o token de acesso no VRM em Preferências, Integrações, Tokens de acesso.",
+    "info": "Crie o token de acesso no VRM em Preferências, Integrações, Tokens de acesso.",
     "idSite": "ID da instalação",
     "idSite_help": "Número no endereço da página VRM",
     "token": "Token de acesso",

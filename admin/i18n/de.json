@@ -1,5 +1,5 @@
 {
-    "info": "Der Adapter liest nur. Den Zugriffstoken legst du in VRM unter Präferenzen, Integrationen, Zugriffstoken an.",
+    "info": "Den Zugriffstoken legst du in VRM unter Präferenzen, Integrationen, Zugriffstoken an.",
     "idSite": "Anlagen-ID",
     "idSite_help": "Zahl in der Adresse der VRM-Seite",
     "token": "Zugriffstoken",
