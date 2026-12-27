@@ -1,0 +1,16 @@
+{
+    "info": "L’adattatore legge soltanto. Crea il token di accesso in VRM in Preferenze, Integrazioni, Token di accesso.",
+    "idSite": "ID impianto",
+    "idSite_help": "Numero nell’indirizzo della pagina VRM",
+    "token": "Token di accesso",
+    "interval": "Intervallo di lettura (minuti)",
+    "offlineAfter": "Offline se i valori sono più vecchi di (minuti)",
+    "notifyEnabled": "Invia messaggi",
+    "notifyInstance": "Istanza Telegram",
+    "notifyUsers": "Destinatari",
+    "notifyUsers_help": "Nomi utente Telegram, separati da virgole. Vuoto: tutti.",
+    "notifyLow": "Batteria al 20 %",
+    "notifyCritical": "Batteria al 10 %",
+    "notifyContact": "Nessun contatto da 2 ore e batteria sotto il 30 %",
+    "notifyTest": "Invia messaggio di prova"
+}

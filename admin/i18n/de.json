@@ -1,0 +1,16 @@
+{
+    "info": "Der Adapter liest nur. Den Zugriffstoken legst du in VRM unter Präferenzen, Integrationen, Zugriffstoken an.",
+    "idSite": "Anlagen-ID",
+    "idSite_help": "Zahl in der Adresse der VRM-Seite",
+    "token": "Zugriffstoken",
+    "interval": "Abfrage alle (Minuten)",
+    "offlineAfter": "Offline, wenn Werte älter sind als (Minuten)",
+    "notifyEnabled": "Meldungen senden",
+    "notifyInstance": "Telegram-Instanz",
+    "notifyUsers": "Empfänger",
+    "notifyUsers_help": "Telegram-Benutzernamen, durch Komma getrennt. Leer: alle.",
+    "notifyLow": "Akku bei 20 %",
+    "notifyCritical": "Akku bei 10 %",
+    "notifyContact": "2 Stunden kein Kontakt und Akku unter 30 %",
+    "notifyTest": "Testnachricht senden"
+}

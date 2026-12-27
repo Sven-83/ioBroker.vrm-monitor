@@ -1,0 +1,16 @@
+{
+    "info": "适配器只读取数据。请在 VRM 的“偏好设置 > 集成 > 访问令牌”中创建访问令牌。",
+    "idSite": "系统 ID",
+    "idSite_help": "VRM 页面地址中的数字",
+    "token": "访问令牌",
+    "interval": "查询间隔（分钟）",
+    "offlineAfter": "数据早于此时间则视为离线（分钟）",
+    "notifyEnabled": "发送消息",
+    "notifyInstance": "Telegram 实例",
+    "notifyUsers": "接收者",
+    "notifyUsers_help": "Telegram 用户名，用逗号分隔。留空：所有用户。",
+    "notifyLow": "电池电量 20 %",
+    "notifyCritical": "电池电量 10 %",
+    "notifyContact": "2 小时无联系且电量低于 30 %",
+    "notifyTest": "发送测试消息"
+}

@@ -1,0 +1,16 @@
+{
+    "info": "De adapter leest alleen. Maak het toegangstoken in VRM aan onder Voorkeuren, Integraties, Toegangstokens.",
+    "idSite": "Installatie-ID",
+    "idSite_help": "Getal in het adres van de VRM-pagina",
+    "token": "Toegangstoken",
+    "interval": "Opvraaginterval (minuten)",
+    "offlineAfter": "Offline als waarden ouder zijn dan (minuten)",
+    "notifyEnabled": "Berichten verzenden",
+    "notifyInstance": "Telegram-instantie",
+    "notifyUsers": "Ontvangers",
+    "notifyUsers_help": "Telegram-gebruikersnamen, gescheiden door komma’s. Leeg: iedereen.",
+    "notifyLow": "Accu op 20 %",
+    "notifyCritical": "Accu op 10 %",
+    "notifyContact": "2 uur geen contact en accu onder 30 %",
+    "notifyTest": "Testbericht verzenden"
+}

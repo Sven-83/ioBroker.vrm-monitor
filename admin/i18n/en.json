@@ -1,0 +1,16 @@
+{
+    "info": "The adapter only reads. Create the access token in VRM under Preferences, Integrations, Access tokens.",
+    "idSite": "Installation id",
+    "idSite_help": "Number in the address of the VRM page",
+    "token": "Access token",
+    "interval": "Poll interval (minutes)",
+    "offlineAfter": "Offline when values are older than (minutes)",
+    "notifyEnabled": "Send messages",
+    "notifyInstance": "Telegram instance",
+    "notifyUsers": "Receivers",
+    "notifyUsers_help": "Telegram user names, separated by commas. Empty: all users.",
+    "notifyLow": "Battery at 20 %",
+    "notifyCritical": "Battery at 10 %",
+    "notifyContact": "No contact for 2 hours and battery below 30 %",
+    "notifyTest": "Send a test message"
+}

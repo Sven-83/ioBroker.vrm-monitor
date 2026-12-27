@@ -1,0 +1,138 @@
+{
+    "i18n": true,
+    "type": "panel",
+    "items": {
+        "info": {
+            "type": "staticText",
+            "text": "info",
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "idSite": {
+            "type": "text",
+            "label": "idSite",
+            "help": "idSite_help",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "token": {
+            "type": "password",
+            "label": "token",
+            "repeat": false,
+            "visible": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "interval": {
+            "type": "number",
+            "label": "interval",
+            "min": 2,
+            "max": 60,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "offlineAfter": {
+            "type": "number",
+            "label": "offlineAfter",
+            "min": 10,
+            "max": 1440,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyEnabled": {
+            "type": "checkbox",
+            "label": "notifyEnabled",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyInstance": {
+            "type": "instance",
+            "adapter": "telegram",
+            "label": "notifyInstance",
+            "newLine": true,
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyUsers": {
+            "type": "text",
+            "label": "notifyUsers",
+            "help": "notifyUsers_help",
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyLow": {
+            "type": "checkbox",
+            "label": "notifyLow",
+            "newLine": true,
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyCritical": {
+            "type": "checkbox",
+            "label": "notifyCritical",
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "notifyContact": {
+            "type": "checkbox",
+            "label": "notifyContact",
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "_notifyTest": {
+            "type": "sendTo",
+            "command": "notifyTest",
+            "label": "notifyTest",
+            "jsonData": "{\"instance\":\"${data.notifyInstance}\",\"users\":\"${data.notifyUsers}\"}",
+            "showProcess": true,
+            "newLine": true,
+            "hidden": "!data.notifyEnabled",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        }
+    }
+}

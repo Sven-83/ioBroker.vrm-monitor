@@ -1,0 +1,148 @@
+{
+    "common": {
+        "name": "vrm-monitor",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "первый выпуск",
+                "pt": "lançamento inicial",
+                "nl": "eerste uitgave",
+                "fr": "première version",
+                "it": "prima versione",
+                "es": "versión inicial",
+                "pl": "pierwsze wydanie",
+                "uk": "перший випуск",
+                "zh-cn": "首次发布"
+            }
+        },
+        "titleLang": {
+            "en": "VRM Monitor",
+            "de": "VRM Monitor",
+            "ru": "VRM Monitor",
+            "pt": "VRM Monitor",
+            "nl": "VRM Monitor",
+            "fr": "VRM Monitor",
+            "it": "VRM Monitor",
+            "es": "VRM Monitor",
+            "pl": "VRM Monitor",
+            "uk": "VRM Monitor",
+            "zh-cn": "VRM Monitor"
+        },
+        "desc": {
+            "en": "Reads battery, solar, tanks and temperatures of a Victron installation from the VRM portal (read only)",
+            "de": "Liest Batterie, Solar, Tanks und Temperaturen einer Victron-Anlage aus dem VRM-Portal (nur lesend)",
+            "ru": "Считывает данные батареи, солнечных панелей, баков и температур установки Victron с портала VRM (только чтение)",
+            "pt": "Lê bateria, energia solar, tanques e temperaturas de uma instalação Victron no portal VRM (somente leitura)",
+            "nl": "Leest accu, zonne-energie, tanks en temperaturen van een Victron-installatie uit het VRM-portaal (alleen lezen)",
+            "fr": "Lit la batterie, le solaire, les réservoirs et les températures d’une installation Victron depuis le portail VRM (lecture seule)",
+            "it": "Legge batteria, solare, serbatoi e temperature di un impianto Victron dal portale VRM (sola lettura)",
+            "es": "Lee batería, energía solar, depósitos y temperaturas de una instalación Victron desde el portal VRM (solo lectura)",
+            "pl": "Odczytuje akumulator, energię słoneczną, zbiorniki i temperatury instalacji Victron z portalu VRM (tylko odczyt)",
+            "uk": "Зчитує дані батареї, сонячних панелей, баків і температур установки Victron з порталу VRM (лише читання)",
+            "zh-cn": "从 VRM 门户读取 Victron 系统的电池、太阳能、水箱和温度数据（只读）"
+        },
+        "authors": [
+            "Sven-83 <276080681+Sven-83@users.noreply.github.com>"
+        ],
+        "keywords": [
+            "victron",
+            "vrm",
+            "camper",
+            "battery",
+            "solar"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "vrm-monitor.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/Sven-83/ioBroker.vrm-monitor/main/admin/vrm-monitor.png",
+        "readme": "https://github.com/Sven-83/ioBroker.vrm-monitor/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "energy",
+        "compact": true,
+        "connectionType": "cloud",
+        "dataSource": "poll",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ],
+        "messagebox": true
+    },
+    "native": {
+        "idSite": "",
+        "token": "",
+        "interval": 5,
+        "offlineAfter": 45,
+        "notifyEnabled": false,
+        "notifyInstance": "telegram.0",
+        "notifyUsers": "",
+        "notifyLow": true,
+        "notifyCritical": true,
+        "notifyContact": true
+    },
+    "encryptedNative": [
+        "token"
+    ],
+    "protectedNative": [
+        "token"
+    ],
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": {
+                    "en": "Connected to VRM",
+                    "de": "Mit VRM verbunden"
+                },
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.notifications",
+            "type": "state",
+            "common": {
+                "role": "json",
+                "name": {
+                    "en": "Messages sent (internal)",
+                    "de": "Gesendete Meldungen (intern)"
+                },
+                "type": "string",
+                "read": true,
+                "write": false,
+                "def": "{}"
+            },
+            "native": {}
+        }
+    ]
+}

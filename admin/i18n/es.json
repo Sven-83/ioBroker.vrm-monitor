@@ -1,0 +1,16 @@
+{
+    "info": "El adaptador solo lee. Crea el token de acceso en VRM en Preferencias, Integraciones, Tokens de acceso.",
+    "idSite": "ID de instalación",
+    "idSite_help": "Número en la dirección de la página VRM",
+    "token": "Token de acceso",
+    "interval": "Intervalo de consulta (minutos)",
+    "offlineAfter": "Sin conexión si los valores tienen más de (minutos)",
+    "notifyEnabled": "Enviar mensajes",
+    "notifyInstance": "Instancia de Telegram",
+    "notifyUsers": "Destinatarios",
+    "notifyUsers_help": "Nombres de usuario de Telegram, separados por comas. Vacío: todos.",
+    "notifyLow": "Batería al 20 %",
+    "notifyCritical": "Batería al 10 %",
+    "notifyContact": "Sin contacto durante 2 horas y batería por debajo del 30 %",
+    "notifyTest": "Enviar mensaje de prueba"
+}

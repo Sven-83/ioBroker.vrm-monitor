@@ -1,0 +1,179 @@
+/*
+ * Polls VRM and writes the states. Knows nothing about ioBroker itself, so it can be tested.
+ */
+import type { VrmConfig } from './config';
+import { activeAlarms, mapDiagnostics, type Snapshot } from './mapping';
+import { BASE_OBJECTS, objectsFor, type ObjectDefinition } from './objects';
+import { VrmError } from './vrm-client';
+
+const MAX_WAIT_MS = 60 * 60_000;
+
+/** What the service needs from the adapter */
+export interface ServiceHost {
+    /** Creates or updates an object */
+    ensureObject(definition: ObjectDefinition): Promise<void>;
+    /** Writes with ack */
+    write(id: string, value: ioBroker.StateValue): Promise<void>;
+    /** State ids below battery, tanks ... that exist from earlier runs */
+    knownStates(): Promise<string[]>;
+    /** One-time timer that ends with the adapter */
+    schedule(callback: () => void, ms: number): void;
+    /** Current time (ms) */
+    now(): number;
+    /** New values have been written (messages); must not throw */
+    observe?(snapshot: Snapshot): Promise<void>;
+    /** Log line */
+    info(text: string): void;
+    /** Log line for a problem */
+    warn(text: string): void;
+}
+
+/** Requests of the client used here */
+export interface ServiceClient {
+    /** Current values */
+    getDiagnostics(): Promise<unknown[]>;
+    /** Alarm log */
+    getAlarmLog(): Promise<unknown[]>;
+}
+
+/** Polling of one installation */
+export class VrmService {
+    private readonly created = new Set<string>();
+    private readonly written = new Map<string, ioBroker.StateValue>();
+    private failures = 0;
+    private lastProblem = '';
+    private stopped = false;
+    private lastUpdate = 0;
+
+    /**
+     * @param host - Adapter
+     * @param client - VRM client
+     * @param config - Settings
+     */
+    public constructor(
+        private readonly host: ServiceHost,
+        private readonly client: ServiceClient,
+        private readonly config: Pick<VrmConfig, 'intervalMs' | 'offlineAfterMs'>,
+    ) {}
+
+    /** Creates the fixed objects and starts polling */
+    public async start(): Promise<void> {
+        for (const definition of BASE_OBJECTS) {
+            await this.ensure(definition);
+        }
+        for (const id of await this.host.knownStates()) {
+            // value unknown: a vanished sensor has to be cleared after a restart, too
+            this.written.set(id, undefined as unknown as ioBroker.StateValue);
+        }
+        await this.poll();
+    }
+
+    /** Ends polling */
+    public stop(): void {
+        this.stopped = true;
+    }
+
+    /** One request with everything that follows; never throws */
+    public async poll(): Promise<void> {
+        if (this.stopped) {
+            return;
+        }
+        let wait = this.config.intervalMs;
+        try {
+            await this.update();
+            if (this.failures) {
+                this.host.info('VRM answers again');
+            }
+            this.failures = 0;
+            this.lastProblem = '';
+        } catch (error) {
+            if (this.stopped || (error instanceof VrmError && error.kind === 'aborted')) {
+                return;
+            }
+            wait = await this.failed(error);
+        }
+        if (!this.stopped) {
+            this.host.schedule(() => void this.poll(), wait);
+        }
+    }
+
+    private async failed(error: unknown): Promise<number> {
+        this.failures++;
+        const known = error instanceof VrmError ? error : undefined;
+        const problem = known?.message ?? `Unexpected problem: ${error instanceof Error ? error.message : 'unknown'}`;
+        // one line per problem, not one per request
+        if (problem !== this.lastProblem) {
+            this.host.warn(problem);
+            this.lastProblem = problem;
+        }
+        try {
+            await this.set('info.connection', false);
+            await this.updateOnline();
+        } catch {
+            // database not available: the next round tries again
+        }
+        const backoff =
+            known?.kind === 'auth'
+                ? MAX_WAIT_MS
+                : Math.min(MAX_WAIT_MS, this.config.intervalMs * 2 ** Math.min(this.failures - 1, 6));
+        return Math.max(backoff, known?.retryAfterMs ?? 0);
+    }
+
+    private async update(): Promise<void> {
+        const snapshot = mapDiagnostics(await this.client.getDiagnostics());
+        if (!snapshot.lastUpdate) {
+            throw new VrmError('response', 'VRM has no values for this installation');
+        }
+        this.lastUpdate = snapshot.lastUpdate;
+        const names = new Map([...snapshot.tanks, ...snapshot.temperatures].map(s => [s.id, s.name]));
+        for (const [id, value] of snapshot.values) {
+            for (const definition of objectsFor(id, names.get(id.split('.').slice(0, 2).join('.')))) {
+                await this.ensure(definition);
+            }
+            await this.set(id, value);
+        }
+        // a sensor that is gone must not keep its last value
+        for (const id of this.written.keys()) {
+            if (objectsFor(id).length && !snapshot.values.has(id)) {
+                await this.set(id, null);
+            }
+        }
+        // which sensors exist right now, for displays
+        await this.set(
+            'sensors',
+            JSON.stringify({
+                tanks: snapshot.tanks.map(s => s.id),
+                temperatures: snapshot.temperatures.map(s => s.id),
+            }),
+        );
+        await this.set('lastUpdate', snapshot.lastUpdate);
+        await this.updateOnline();
+        await this.host.observe?.(snapshot);
+
+        const alarms = activeAlarms(await this.client.getAlarmLog());
+        await this.set('alarms.active', alarms.length);
+        await this.set('alarms.list', JSON.stringify(alarms));
+        await this.set('info.connection', true);
+    }
+
+    private async updateOnline(): Promise<void> {
+        if (this.lastUpdate) {
+            await this.set('online', this.host.now() - this.lastUpdate <= this.config.offlineAfterMs);
+        }
+    }
+
+    private async ensure(definition: ObjectDefinition): Promise<void> {
+        if (!this.created.has(definition.id)) {
+            await this.host.ensureObject(definition);
+            this.created.add(definition.id);
+        }
+    }
+
+    private async set(id: string, value: ioBroker.StateValue): Promise<void> {
+        if (this.stopped || (this.written.has(id) && this.written.get(id) === value)) {
+            return;
+        }
+        await this.host.write(id, value);
+        this.written.set(id, value);
+    }
+}

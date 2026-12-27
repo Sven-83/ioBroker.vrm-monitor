@@ -1,0 +1,16 @@
+{
+    "info": "Adapter tylko odczytuje. Utwórz token dostępu w VRM w Preferencje, Integracje, Tokeny dostępu.",
+    "idSite": "ID instalacji",
+    "idSite_help": "Liczba w adresie strony VRM",
+    "token": "Token dostępu",
+    "interval": "Interwał odczytu (minuty)",
+    "offlineAfter": "Offline, gdy wartości są starsze niż (minuty)",
+    "notifyEnabled": "Wysyłaj wiadomości",
+    "notifyInstance": "Instancja Telegram",
+    "notifyUsers": "Odbiorcy",
+    "notifyUsers_help": "Nazwy użytkowników Telegram, oddzielone przecinkami. Puste: wszyscy.",
+    "notifyLow": "Akumulator 20 %",
+    "notifyCritical": "Akumulator 10 %",
+    "notifyContact": "Brak kontaktu od 2 godzin i akumulator poniżej 30 %",
+    "notifyTest": "Wyślij wiadomość testową"
+}

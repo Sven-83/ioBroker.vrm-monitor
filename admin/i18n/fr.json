@@ -1,0 +1,16 @@
+{
+    "info": "L’adaptateur ne fait que lire. Créez le jeton d’accès dans VRM sous Préférences, Intégrations, Jetons d’accès.",
+    "idSite": "ID de l’installation",
+    "idSite_help": "Nombre dans l’adresse de la page VRM",
+    "token": "Jeton d’accès",
+    "interval": "Intervalle d’interrogation (minutes)",
+    "offlineAfter": "Hors ligne si les valeurs ont plus de (minutes)",
+    "notifyEnabled": "Envoyer des messages",
+    "notifyInstance": "Instance Telegram",
+    "notifyUsers": "Destinataires",
+    "notifyUsers_help": "Noms d’utilisateur Telegram, séparés par des virgules. Vide : tous.",
+    "notifyLow": "Batterie à 20 %",
+    "notifyCritical": "Batterie à 10 %",
+    "notifyContact": "Aucun contact depuis 2 heures et batterie sous 30 %",
+    "notifyTest": "Envoyer un message de test"
+}
