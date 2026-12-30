@@ -3,6 +3,8 @@
  * Values are found by the D-Bus service and path of the Victron device, not by the translated description.
  */
 
+import type { LiveValue } from './live';
+
 /** One usable line of the answer */
 interface Line {
     service: string;
@@ -34,6 +36,59 @@ export interface Snapshot {
     tanks: Sensor[];
     /** Temperature sensors with a value */
     temperatures: Sensor[];
+}
+
+/** Units of the live values; VRM may send the same value in another one */
+const LIVE_UNIT: Record<string, string> = { '/TimeToGo': '%s s', '/Dc/Battery/TimeToGo': '%s s' };
+
+/**
+ * Puts live values over the stored ones of VRM; the newer value wins, so the display never jumps back to an
+ * older value after the live session.
+ *
+ * @param records - "records" of the diagnostics
+ * @param live - Newest live values
+ */
+export function mergeLive(records: readonly unknown[], live: readonly LiveValue[]): unknown[] {
+    const devices = new Map<string, Set<number>>();
+    for (const l of live) {
+        devices.set(l.service, (devices.get(l.service) ?? new Set()).add(l.instance));
+    }
+    const used = new Set<LiveValue>();
+    const merged = records.map(record => {
+        const line = toLine(record);
+        // solar chargers are added up: only the very same one may be replaced
+        const match =
+            line &&
+            live.find(
+                l =>
+                    l.service === line.service &&
+                    l.path === line.path &&
+                    (l.instance === line.instance ||
+                        (l.service !== 'solarcharger' && devices.get(l.service)?.size === 1)),
+            );
+        if (!match) {
+            return record;
+        }
+        used.add(match);
+        return match.ts > line.ts ? toRecord(match, record as Record<string, unknown>) : record;
+    });
+    return [
+        ...merged,
+        ...live
+            .filter(l => !used.has(l) && l.service !== 'solarcharger')
+            .map(l => toRecord(l, { instance: l.instance })),
+    ];
+}
+
+function toRecord(l: LiveValue, base: Record<string, unknown>): Record<string, unknown> {
+    return {
+        ...base,
+        dbusServiceType: l.service,
+        dbusPath: l.path,
+        rawValue: l.value,
+        timestamp: l.ts / 1000,
+        formatWithUnit: LIVE_UNIT[l.path] ?? base.formatWithUnit,
+    };
 }
 
 /** Values of devices that stopped sending are ignored after this time (relative to the newest value) */

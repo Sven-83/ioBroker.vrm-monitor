@@ -74,7 +74,12 @@ export function brokerUrl(portalId: string): string {
     return `wss://webmqtt${sum % 128}.victronenergy.com:443/mqtt`;
 }
 
-function valueOf(payload: Uint8Array): unknown {
+/**
+ * Value of a message, undefined when it cannot be read.
+ *
+ * @param payload - Message
+ */
+export function valueOf(payload: Uint8Array): unknown {
     try {
         return (JSON.parse(Buffer.from(payload).toString('utf8')) as { value?: unknown } | null)?.value;
     } catch {

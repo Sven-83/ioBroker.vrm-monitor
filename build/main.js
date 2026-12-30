@@ -25,6 +25,7 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_mqtt = require("mqtt");
 var import_node_crypto = require("node:crypto");
 var import_config = require("./lib/config");
+var import_live = require("./lib/live");
 var import_notifier = require("./lib/notifier");
 var import_service = require("./lib/service");
 var import_switcher = require("./lib/switcher");
@@ -32,6 +33,10 @@ var import_vrm_client = require("./lib/vrm-client");
 const NOTIFY_TIMEOUT_MS = 15e3;
 const NOTIFY_STATE = "info.notifications";
 const MODE_STATE = "inverter.mode";
+const LIVE_REQUEST = "live.request";
+const LIVE_ACTIVE = "live.active";
+const LIVE_MS = 3 * 6e4;
+const LIVE_AFTER_SWITCH_MS = 10 * 6e4;
 const PROBLEM_TEXT = {
   invalid: "only 1 (charger only), 2 (inverter only), 3 (on) and 4 (off) are possible",
   busy: "the previous command is still running",
@@ -48,6 +53,7 @@ class VrmMonitor extends utils.Adapter {
   client;
   service;
   abort = new AbortController();
+  live;
   switching = false;
   token = "";
   constructor(options = {}) {
@@ -105,17 +111,50 @@ class VrmMonitor extends utils.Adapter {
     );
     this.log.info(`Reading the installation every ${config.intervalMs / 6e4} minutes`);
     await this.service.start();
+    this.token = config.token;
+    await this.startLive(this.client, this.service);
     const allowed = this.config.controlEnabled === true;
     await this.setState("control.enabled", allowed, true);
     if (allowed) {
-      this.token = config.token;
       await this.subscribeStatesAsync(MODE_STATE);
     }
   }
   onStateChange(id, state) {
+    var _a;
     if (state && !state.ack && id === `${this.namespace}.${MODE_STATE}`) {
       void this.switchTo(state.val);
+    } else if (state && !state.ack && state.val === true && id === `${this.namespace}.${LIVE_REQUEST}`) {
+      (_a = this.live) == null ? void 0 : _a.request(LIVE_MS);
     }
+  }
+  async startLive(client, service) {
+    await this.setState(LIVE_ACTIVE, false, true);
+    this.live = new import_live.LiveReader({
+      access: async () => ({ ...await client.getAccess(), token: this.token }),
+      connect: (url, login) => this.connectBroker(url, login),
+      values: (list) => {
+        service.showLive(list).catch(() => this.log.debug("Live values could not be written"));
+      },
+      active: (on) => {
+        this.setState(LIVE_ACTIVE, on, true).catch(() => void 0);
+      },
+      setTimer: (callback, ms) => this.setTimeout(callback, ms),
+      clearTimer: (timer) => this.clearTimeout(timer),
+      now: () => Date.now(),
+      debug: (text) => this.log.debug(text)
+    });
+    await this.subscribeStatesAsync(LIVE_REQUEST);
+  }
+  connectBroker(url, login) {
+    return (0, import_mqtt.connect)(url, {
+      ...login,
+      clientId: `iobroker_${(0, import_node_crypto.randomBytes)(6).toString("hex")}`,
+      protocolVersion: 4,
+      clean: true,
+      // never send a command again later
+      reconnectPeriod: 0,
+      connectTimeout: 15e3
+    });
   }
   /**
    * Command for the switch position; the state gets ack only with the position the device confirmed.
@@ -123,6 +162,7 @@ class VrmMonitor extends utils.Adapter {
    * @param value - Wanted position
    */
   async switchTo(value) {
+    var _a;
     const { client, service } = this;
     if (!client || !service || this.config.controlEnabled !== true) {
       return;
@@ -142,18 +182,11 @@ class VrmMonitor extends utils.Adapter {
       const result = await (0, import_switcher.setMode)(
         mode,
         access,
-        (url, login) => (0, import_mqtt.connect)(url, {
-          ...login,
-          clientId: `iobroker_${(0, import_node_crypto.randomBytes)(6).toString("hex")}`,
-          protocolVersion: 4,
-          clean: true,
-          // one command, one connection: never send it again later
-          reconnectPeriod: 0,
-          connectTimeout: 15e3
-        }),
+        (url, login) => this.connectBroker(url, login),
         this.abort.signal
       );
       await service.confirmMode(mode);
+      (_a = this.live) == null ? void 0 : _a.request(LIVE_AFTER_SWITCH_MS);
       this.log.info(`Switch position ${mode}: ${result === "switched" ? "confirmed" : "was already set"}`);
     } catch (error) {
       problem = error instanceof import_switcher.SwitchError ? error.problem : error instanceof import_vrm_client.VrmError && error.kind === "auth" ? "login" : error instanceof import_vrm_client.VrmError && error.kind === "aborted" ? "aborted" : "network";
@@ -270,11 +303,12 @@ class VrmMonitor extends utils.Adapter {
     })();
   }
   onUnload(callback) {
-    var _a, _b;
+    var _a, _b, _c;
     try {
       this.abort.abort();
-      (_a = this.service) == null ? void 0 : _a.stop();
-      (_b = this.client) == null ? void 0 : _b.stop();
+      (_a = this.live) == null ? void 0 : _a.stop();
+      (_b = this.service) == null ? void 0 : _b.stop();
+      (_c = this.client) == null ? void 0 : _c.stop();
     } finally {
       callback();
     }

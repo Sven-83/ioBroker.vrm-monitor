@@ -20,9 +20,48 @@ var mapping_exports = {};
 __export(mapping_exports, {
   activeAlarms: () => activeAlarms,
   mapDiagnostics: () => mapDiagnostics,
-  mapNames: () => mapNames
+  mapNames: () => mapNames,
+  mergeLive: () => mergeLive
 });
 module.exports = __toCommonJS(mapping_exports);
+const LIVE_UNIT = { "/TimeToGo": "%s s", "/Dc/Battery/TimeToGo": "%s s" };
+function mergeLive(records, live) {
+  var _a;
+  const devices = /* @__PURE__ */ new Map();
+  for (const l of live) {
+    devices.set(l.service, ((_a = devices.get(l.service)) != null ? _a : /* @__PURE__ */ new Set()).add(l.instance));
+  }
+  const used = /* @__PURE__ */ new Set();
+  const merged = records.map((record) => {
+    const line = toLine(record);
+    const match = line && live.find(
+      (l) => {
+        var _a2;
+        return l.service === line.service && l.path === line.path && (l.instance === line.instance || l.service !== "solarcharger" && ((_a2 = devices.get(l.service)) == null ? void 0 : _a2.size) === 1);
+      }
+    );
+    if (!match) {
+      return record;
+    }
+    used.add(match);
+    return match.ts > line.ts ? toRecord(match, record) : record;
+  });
+  return [
+    ...merged,
+    ...live.filter((l) => !used.has(l) && l.service !== "solarcharger").map((l) => toRecord(l, { instance: l.instance }))
+  ];
+}
+function toRecord(l, base) {
+  var _a;
+  return {
+    ...base,
+    dbusServiceType: l.service,
+    dbusPath: l.path,
+    rawValue: l.value,
+    timestamp: l.ts / 1e3,
+    formatWithUnit: (_a = LIVE_UNIT[l.path]) != null ? _a : base.formatWithUnit
+  };
+}
 const STALE_MS = 24 * 36e5;
 function toNumber(value) {
   if (typeof value === "number") {
@@ -193,6 +232,7 @@ function activeAlarms(records) {
 0 && (module.exports = {
   activeAlarms,
   mapDiagnostics,
-  mapNames
+  mapNames,
+  mergeLive
 });
 //# sourceMappingURL=mapping.js.map

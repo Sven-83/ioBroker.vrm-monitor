@@ -48,6 +48,9 @@ class VrmService {
   namesAt = 0;
   switched;
   online = false;
+  records = [];
+  live = /* @__PURE__ */ new Map();
+  queue = Promise.resolve();
   /** Creates the fixed objects and starts polling */
   async start() {
     for (const definition of import_objects.BASE_OBJECTS) {
@@ -71,6 +74,29 @@ class VrmService {
     this.switched = { mode, at: this.host.now() };
     this.written.delete("inverter.mode");
     await this.set("inverter.mode", mode);
+  }
+  /**
+   * New live values. They only refresh the display: messages and alarms stay with the normal requests.
+   *
+   * @param list - Values from the device
+   */
+  async showLive(list) {
+    for (const l of list) {
+      this.live.set(`${l.service}${l.path}#${l.instance}`, l);
+    }
+    if (this.records.length && !this.stopped) {
+      await this.exclusive(() => this.show());
+    }
+  }
+  /**
+   * Requests and live values must not write at the same time, an old value could win
+   *
+   * @param task - Writes the values
+   */
+  exclusive(task) {
+    const run = this.queue.then(task);
+    this.queue = run.catch(() => void 0);
+    return run;
   }
   /** Writes the known position again after a command that failed */
   async restoreMode() {
@@ -127,7 +153,17 @@ class VrmService {
     var _a, _b;
     const records = await this.client.getDiagnostics();
     await this.updateNames();
-    const snapshot = (0, import_mapping.mapDiagnostics)(records, this.names);
+    this.records = records;
+    const snapshot = await this.exclusive(() => this.show());
+    await ((_b = (_a = this.host).observe) == null ? void 0 : _b.call(_a, snapshot));
+    const alarms = (0, import_mapping.activeAlarms)(await this.client.getAlarmLog());
+    await this.set("alarms.active", alarms.length);
+    await this.set("alarms.list", JSON.stringify(alarms));
+    await this.set("info.connection", true);
+  }
+  /** Writes the newest known values */
+  async show() {
+    const snapshot = (0, import_mapping.mapDiagnostics)((0, import_mapping.mergeLive)(this.records, [...this.live.values()]), this.names);
     if (!snapshot.lastUpdate) {
       throw new import_vrm_client.VrmError("response", "VRM has no values for this installation");
     }
@@ -160,11 +196,7 @@ class VrmService {
     );
     await this.set("lastUpdate", snapshot.lastUpdate);
     await this.updateOnline();
-    await ((_b = (_a = this.host).observe) == null ? void 0 : _b.call(_a, snapshot));
-    const alarms = (0, import_mapping.activeAlarms)(await this.client.getAlarmLog());
-    await this.set("alarms.active", alarms.length);
-    await this.set("alarms.list", JSON.stringify(alarms));
-    await this.set("info.connection", true);
+    return snapshot;
   }
   /** The values do not depend on the names: a failure is ignored and tried again next time */
   async updateNames() {

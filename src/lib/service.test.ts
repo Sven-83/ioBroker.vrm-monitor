@@ -91,9 +91,8 @@ describe('service', () => {
                 expect(!parent || host.objects.has(parent), parent).to.equal(true);
             }
         }
-        for (const obj of host.objects.values()) {
-            expect((obj.common as { write?: boolean }).write ?? false).to.equal(false);
-        }
+        const writable = [...host.objects].filter(([, obj]) => (obj.common as { write?: boolean }).write);
+        expect(writable.map(([id]) => id)).to.deep.equal(['live.request']);
         expect(host.waits).to.deep.equal([5 * MIN]);
     });
 
@@ -216,6 +215,27 @@ describe('service', () => {
         await service.start();
         expect(host.states.get('info.connection')).to.equal(false);
         expect(host.states.has('online')).to.equal(false);
+    });
+
+    it('shows live values at once and does not fall back to older ones', async () => {
+        const { host, service, data } = setup();
+        const soc = (value: number, after: number): Parameters<VrmService['showLive']>[0] => [
+            { service: 'battery', path: '/Soc', instance: 0, value, ts: (T0 + after) * 1000 },
+        ];
+        await service.showLive(soc(70, 5));
+        expect(host.states.has('battery.soc')).to.equal(false);
+        await service.start();
+        expect(host.states.get('battery.soc')).to.equal(70);
+        await service.showLive(soc(85, 60));
+        expect(host.states.get('battery.soc')).to.equal(85);
+        expect(host.states.get('lastUpdate')).to.equal((T0 + 60) * 1000);
+        expect(host.states.get('tanks.3.level')).to.equal(50);
+        // VRM still answers with the old value
+        await service.poll();
+        expect(host.states.get('battery.soc')).to.equal(85);
+        data.records = [{ ...(line('battery', '/Soc', 86) as object), timestamp: T0 + 900 }];
+        await service.poll();
+        expect(host.states.get('battery.soc')).to.equal(86);
     });
 
     it('does nothing after stop', async () => {

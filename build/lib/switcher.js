@@ -21,7 +21,8 @@ __export(switcher_exports, {
   MODES: () => MODES,
   SwitchError: () => SwitchError,
   brokerUrl: () => brokerUrl,
-  setMode: () => setMode
+  setMode: () => setMode,
+  valueOf: () => valueOf
 });
 module.exports = __toCommonJS(switcher_exports);
 const MODES = [1, 2, 3, 4];
@@ -148,6 +149,7 @@ function setMode(mode, access, connect, signal, times = TIMES) {
   MODES,
   SwitchError,
   brokerUrl,
-  setMode
+  setMode,
+  valueOf
 });
 //# sourceMappingURL=switcher.js.map

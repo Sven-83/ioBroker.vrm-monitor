@@ -94,6 +94,22 @@ export const BASE_OBJECTS: ObjectDefinition[] = [
         'text',
         'string',
     ),
+    channel('live', { en: 'Live values', de: 'Live-Werte' }),
+    {
+        id: 'live.request',
+        obj: {
+            type: 'state',
+            common: {
+                name: { en: 'Show live values for 3 minutes', de: 'Für 3 Minuten Live-Werte holen' },
+                role: 'button',
+                type: 'boolean',
+                read: false,
+                write: true,
+            },
+            native: {},
+        },
+    },
+    state('live.active', { en: 'Values are live', de: 'Werte sind live' }, 'indicator', 'boolean'),
     channel('alarms', { en: 'Alarms', de: 'Alarme' }),
     state('alarms.active', { en: 'Active alarms', de: 'Aktive Alarme' }, 'value', 'number'),
     state('alarms.list', { en: 'Active alarms (list)', de: 'Aktive Alarme (Liste)' }, 'json', 'string'),

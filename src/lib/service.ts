@@ -2,7 +2,8 @@
  * Polls VRM and writes the states. Knows nothing about ioBroker itself, so it can be tested.
  */
 import type { VrmConfig } from './config';
-import { activeAlarms, mapDiagnostics, mapNames, type Snapshot } from './mapping';
+import type { LiveValue } from './live';
+import { activeAlarms, mapDiagnostics, mapNames, mergeLive, type Snapshot } from './mapping';
 import { BASE_OBJECTS, objectsFor, type ObjectDefinition } from './objects';
 import { VrmError } from './vrm-client';
 
@@ -54,6 +55,9 @@ export class VrmService {
     private namesAt = 0;
     private switched: { mode: number; at: number } | undefined;
     private online = false;
+    private records: readonly unknown[] = [];
+    private readonly live = new Map<string, LiveValue>();
+    private queue: Promise<unknown> = Promise.resolve();
 
     /**
      * @param host - Adapter
@@ -93,6 +97,31 @@ export class VrmService {
         // always write: a command for the position that is already set needs its confirmation too
         this.written.delete('inverter.mode');
         await this.set('inverter.mode', mode);
+    }
+
+    /**
+     * New live values. They only refresh the display: messages and alarms stay with the normal requests.
+     *
+     * @param list - Values from the device
+     */
+    public async showLive(list: readonly LiveValue[]): Promise<void> {
+        for (const l of list) {
+            this.live.set(`${l.service}${l.path}#${l.instance}`, l);
+        }
+        if (this.records.length && !this.stopped) {
+            await this.exclusive(() => this.show());
+        }
+    }
+
+    /**
+     * Requests and live values must not write at the same time, an old value could win
+     *
+     * @param task - Writes the values
+     */
+    private exclusive<T>(task: () => Promise<T>): Promise<T> {
+        const run = this.queue.then(task);
+        this.queue = run.catch(() => undefined);
+        return run;
     }
 
     /** Writes the known position again after a command that failed */
@@ -157,7 +186,19 @@ export class VrmService {
     private async update(): Promise<void> {
         const records = await this.client.getDiagnostics();
         await this.updateNames();
-        const snapshot = mapDiagnostics(records, this.names);
+        this.records = records;
+        const snapshot = await this.exclusive(() => this.show());
+        await this.host.observe?.(snapshot);
+
+        const alarms = activeAlarms(await this.client.getAlarmLog());
+        await this.set('alarms.active', alarms.length);
+        await this.set('alarms.list', JSON.stringify(alarms));
+        await this.set('info.connection', true);
+    }
+
+    /** Writes the newest known values */
+    private async show(): Promise<Snapshot> {
+        const snapshot = mapDiagnostics(mergeLive(this.records, [...this.live.values()]), this.names);
         if (!snapshot.lastUpdate) {
             throw new VrmError('response', 'VRM has no values for this installation');
         }
@@ -192,12 +233,7 @@ export class VrmService {
         );
         await this.set('lastUpdate', snapshot.lastUpdate);
         await this.updateOnline();
-        await this.host.observe?.(snapshot);
-
-        const alarms = activeAlarms(await this.client.getAlarmLog());
-        await this.set('alarms.active', alarms.length);
-        await this.set('alarms.list', JSON.stringify(alarms));
-        await this.set('info.connection', true);
+        return snapshot;
     }
 
     /** The values do not depend on the names: a failure is ignored and tried again next time */

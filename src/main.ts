@@ -6,9 +6,10 @@ import * as utils from '@iobroker/adapter-core';
 import { connect } from 'mqtt';
 import { randomBytes } from 'node:crypto';
 import { readConfig } from './lib/config';
+import { LiveReader } from './lib/live';
 import { Notifier, notifyInstance, notifyUsers, type MessageKind } from './lib/notifier';
 import { VrmService } from './lib/service';
-import { setMode, SwitchError, type SwitchProblem } from './lib/switcher';
+import { setMode, SwitchError, type Connection, type SwitchProblem } from './lib/switcher';
 import { VrmClient, VrmError } from './lib/vrm-client';
 
 /** Longest wait for an answer of the messenger */
@@ -16,6 +17,12 @@ const NOTIFY_TIMEOUT_MS = 15_000;
 /** Remembers what has been sent */
 const NOTIFY_STATE = 'info.notifications';
 const MODE_STATE = 'inverter.mode';
+const LIVE_REQUEST = 'live.request';
+const LIVE_ACTIVE = 'live.active';
+/** A display repeats its request while it is open */
+const LIVE_MS = 3 * 60_000;
+/** Shows what a new switch position causes */
+const LIVE_AFTER_SWITCH_MS = 10 * 60_000;
 
 const PROBLEM_TEXT: Record<SwitchProblem, string> = {
     invalid: 'only 1 (charger only), 2 (inverter only), 3 (on) and 4 (off) are possible',
@@ -34,6 +41,7 @@ class VrmMonitor extends utils.Adapter {
     private client: VrmClient | undefined;
     private service: VrmService | undefined;
     private readonly abort = new AbortController();
+    private live: LiveReader | undefined;
     private switching = false;
     private token = '';
 
@@ -94,10 +102,11 @@ class VrmMonitor extends utils.Adapter {
         );
         this.log.info(`Reading the installation every ${config.intervalMs / 60_000} minutes`);
         await this.service.start();
+        this.token = config.token;
+        await this.startLive(this.client, this.service);
         const allowed = this.config.controlEnabled === true;
         await this.setState('control.enabled', allowed, true);
         if (allowed) {
-            this.token = config.token;
             await this.subscribeStatesAsync(MODE_STATE);
         }
     }
@@ -105,7 +114,40 @@ class VrmMonitor extends utils.Adapter {
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
         if (state && !state.ack && id === `${this.namespace}.${MODE_STATE}`) {
             void this.switchTo(state.val);
+        } else if (state && !state.ack && state.val === true && id === `${this.namespace}.${LIVE_REQUEST}`) {
+            this.live?.request(LIVE_MS);
         }
+    }
+
+    private async startLive(client: VrmClient, service: VrmService): Promise<void> {
+        await this.setState(LIVE_ACTIVE, false, true);
+        this.live = new LiveReader({
+            access: async () => ({ ...(await client.getAccess()), token: this.token }),
+            connect: (url, login) => this.connectBroker(url, login),
+            values: list => {
+                service.showLive(list).catch(() => this.log.debug('Live values could not be written'));
+            },
+            active: on => {
+                this.setState(LIVE_ACTIVE, on, true).catch(() => undefined);
+            },
+            setTimer: (callback, ms) => this.setTimeout(callback, ms),
+            clearTimer: timer => this.clearTimeout(timer as ioBroker.Timeout | undefined),
+            now: () => Date.now(),
+            debug: text => this.log.debug(text),
+        });
+        await this.subscribeStatesAsync(LIVE_REQUEST);
+    }
+
+    private connectBroker(url: string, login: { username: string; password: string }): Connection {
+        return connect(url, {
+            ...login,
+            clientId: `iobroker_${randomBytes(6).toString('hex')}`,
+            protocolVersion: 4,
+            clean: true,
+            // never send a command again later
+            reconnectPeriod: 0,
+            connectTimeout: 15_000,
+        });
     }
 
     /**
@@ -133,19 +175,11 @@ class VrmMonitor extends utils.Adapter {
             const result = await setMode(
                 mode,
                 access,
-                (url, login) =>
-                    connect(url, {
-                        ...login,
-                        clientId: `iobroker_${randomBytes(6).toString('hex')}`,
-                        protocolVersion: 4,
-                        clean: true,
-                        // one command, one connection: never send it again later
-                        reconnectPeriod: 0,
-                        connectTimeout: 15_000,
-                    }),
+                (url, login) => this.connectBroker(url, login),
                 this.abort.signal,
             );
             await service.confirmMode(mode);
+            this.live?.request(LIVE_AFTER_SWITCH_MS);
             this.log.info(`Switch position ${mode}: ${result === 'switched' ? 'confirmed' : 'was already set'}`);
         } catch (error) {
             problem =
@@ -274,6 +308,7 @@ class VrmMonitor extends utils.Adapter {
     private onUnload(callback: () => void): void {
         try {
             this.abort.abort();
+            this.live?.stop();
             this.service?.stop();
             this.client?.stop();
         } finally {
